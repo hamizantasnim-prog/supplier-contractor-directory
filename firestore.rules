@@ -1,0 +1,14 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{db}/documents {
+  function role() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data.role; }
+  function member() { return request.auth != null && exists(/databases/$(db)/documents/users/$(request.auth.uid)); }
+  match /users/{id} { allow read: if request.auth != null && (request.auth.uid == id || role() == 'admin'); allow write: if member() && role() == 'admin'; }
+  match /{c}/{id} {
+   allow read: if member() && c != 'users';
+   allow create, update: if member() && role() in ['admin','purchasing'] && !(c in ['users','supplierHistory','contractorHistory']);
+   allow create: if member() && role() in ['admin','purchasing'] && c in ['supplierHistory','contractorHistory'];
+   allow delete: if member() && c != 'users' && !(c in ['supplierHistory','contractorHistory']) && (role() == 'admin' || (c == 'productSuppliers' && role() == 'purchasing'));
+  }
+ }
+}
